@@ -224,3 +224,4 @@
 - `stdlib/ai.lira` — библиотека ИИ.
 - `stdlib/матем.lira` — пример модуля.
 - `test_lira.py` — 21 тест на unittest.
+- `test_assistant.py` — 3 теста генератора кода и библиотек.

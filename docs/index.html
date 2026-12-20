@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f172a">
-  <title>Лира v2 — браузер</title>
+  <meta name="theme-color" content="#0b1120">
+  <meta name="application-name" content="Лира Студия">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Лира Студия — код, ИИ и обучение</title>
   <style>
     :root {
       color-scheme: dark;
@@ -158,6 +162,33 @@
       color: #bbf7d0;
     }
     .hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.45; }
+    .install {
+      margin-left: auto;
+      background: linear-gradient(135deg, #0f766e, #6d28d9);
+      border-color: transparent;
+    }
+    .gen { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .gen-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .gen-row input { flex: 1 1 180px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+    .chip {
+      padding: 6px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(103,232,249,.08);
+      border-color: rgba(103,232,249,.22);
+    }
+    #gen-output {
+      min-height: 90px;
+      max-height: 220px;
+      overflow: auto;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      color: #fde68a;
+    }
     .badge {
       display: inline-block;
       padding: 3px 8px;
@@ -181,6 +212,7 @@
       язык, который читается как мысль · <a href="https://github.com/r1aven15/lira">GitHub</a>
       · <span class="badge">Python в браузере</span>
     </div>
+    <button id="install" class="install" hidden>Установить приложение</button>
   </header>
 
   <main>
@@ -206,6 +238,29 @@
     <section class="panel">
       <div class="panel-title">Вывод</div>
       <pre id="output">Здесь появится результат.</pre>
+
+      <div class="gen">
+        <div class="panel-title">Попросить Лиру написать код</div>
+        <div class="gen-row">
+          <input id="task" type="text" placeholder="Например: сумма чисел от 1 до 100" autocomplete="off">
+          <button id="generate" disabled>Сгенерировать</button>
+        </div>
+        <div class="chips">
+          <button class="chip" data-task="сумма чисел от 1 до 100">сумма</button>
+          <button class="chip" data-task="факториал 7">факториал</button>
+          <button class="chip" data-task="фибоначчи 10">фибоначчи</button>
+          <button class="chip" data-task="сортировка списка">сортировка</button>
+          <button class="chip" data-task="таблица умножения до 9">таблица</button>
+          <button class="chip" data-task="библиотека функций">библиотека</button>
+        </div>
+        <div class="gen-row">
+          <input id="lib-name" type="text" placeholder="Имя библиотеки, например моя_математика" autocomplete="off">
+          <button id="save-lib" disabled>Сохранить в stdlib</button>
+          <button id="to-editor" disabled>В редактор</button>
+          <button id="download-code" disabled>Скачать .lira</button>
+        </div>
+        <pre id="gen-output">Опиши задачу — Лира соберёт код из проверенных шаблонов. Это не нейросеть, а быстрый помощник.</pre>
+      </div>
 
       <div class="teach">
         <div class="panel-title">Научить</div>
@@ -245,11 +300,18 @@
     const runBtn = $("run");
     const askBtn = $("ask");
     const teachBtn = $("teach");
+    const generateBtn = $("generate");
+    const saveLibBtn = $("save-lib");
+    const toEditorBtn = $("to-editor");
+    const downloadCodeBtn = $("download-code");
     const LS_CODE = "lira_code_v2";
     const LS_MEM = "lira_memory_v2";
+    const LS_LIBS = "lira_libs_v1";
 
     let pyodide = null;
     let ready = false;
+    let generatedCode = "";
+    let installPrompt = null;
 
     function setStatus(text, kind = "") {
       statusEl.textContent = text;
@@ -263,6 +325,27 @@
     function saveCode() {
       localStorage.setItem(LS_CODE, editor.value);
       setStatus("Код сохранён в браузере.", "ok");
+    }
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function savedLibs() {
+      try {
+        return JSON.parse(localStorage.getItem(LS_LIBS) || "{}") || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function storeLibs(libs) {
+      localStorage.setItem(LS_LIBS, JSON.stringify(libs));
     }
 
     function syncMemory() {
@@ -287,15 +370,24 @@
         pyodide.globals.set("LIRA_SRC", LIRA_ASSETS.lira);
         pyodide.globals.set("AI_SRC", LIRA_ASSETS.aiModule);
         pyodide.globals.set("MATH_SRC", LIRA_ASSETS.mathModule);
+        pyodide.globals.set("ASSISTANT_SRC", LIRA_ASSETS.assistant);
         pyodide.globals.set("MEM_SRC", localStorage.getItem(LS_MEM) || LIRA_ASSETS.memory || "");
+        pyodide.globals.set("LIBS_JSON", localStorage.getItem(LS_LIBS) || "{}");
         await pyodide.runPythonAsync(`
-import os
+import os, json
 os.makedirs("stdlib", exist_ok=True)
 open("lira.py", "w", encoding="utf-8").write(LIRA_SRC)
 open("stdlib/ai.lira", "w", encoding="utf-8").write(AI_SRC)
 open("stdlib/матем.lira", "w", encoding="utf-8").write(MATH_SRC)
+open("lira_assistant.py", "w", encoding="utf-8").write(ASSISTANT_SRC)
 if MEM_SRC:
     open("ai_memory.json", "w", encoding="utf-8").write(MEM_SRC)
+try:
+    _libs = json.loads(LIBS_JSON or "{}")
+except Exception:
+    _libs = {}
+for _name, _code in _libs.items():
+    open("stdlib/" + _name + ".lira", "w", encoding="utf-8").write(_code)
 import lira
 try:
     from pyodide.http import open_url
@@ -309,6 +401,7 @@ except Exception:
         runBtn.disabled = false;
         askBtn.disabled = false;
         teachBtn.disabled = false;
+        generateBtn.disabled = false;
         setStatus("Готово. Python работает локально в браузере.", "ok");
       } catch (e) {
         console.error(e);
@@ -425,10 +518,83 @@ _buf.getvalue().strip()
       $("chat-output").textContent = "Память пуста. Научи меня.";
     }
 
+    async function generateCode() {
+      if (!ready) return;
+      const task = $("task").value.trim();
+      if (!task) {
+        $("gen-output").textContent = "Напиши задачу словами. Например: сумма чисел от 1 до 100.";
+        return;
+      }
+      generateBtn.disabled = true;
+      $("gen-output").textContent = "Собираю код…";
+      pyodide.globals.set("TASK", task);
+      try {
+        const code = await pyodide.runPythonAsync(`
+import lira_assistant
+lira_assistant.generate(TASK)
+`);
+        generatedCode = code;
+        $("gen-output").textContent = code;
+        toEditorBtn.disabled = false;
+        downloadCodeBtn.disabled = false;
+        saveLibBtn.disabled = false;
+        setStatus("Код готов. Можно вставить в редактор.", "ok");
+      } catch (e) {
+        $("gen-output").textContent = "Ошибка: " + e;
+      } finally {
+        generateBtn.disabled = false;
+      }
+    }
+
+    async function saveLibrary() {
+      if (!ready || !generatedCode) return;
+      const name = $("lib-name").value.trim();
+      if (!name) {
+        $("gen-output").textContent = "Впиши имя библиотеки, например моя_математика.";
+        return;
+      }
+      pyodide.globals.set("LIB_NAME", name);
+      pyodide.globals.set("LIB_CODE", generatedCode);
+      try {
+        const path = await pyodide.runPythonAsync(`
+import lira_assistant, lira
+lira.MODULE_CACHE.clear()
+str(lira_assistant.save_library(LIB_NAME, LIB_CODE))
+`);
+        const file = path.split("/").pop().replace(/\.lira$/, "");
+        const libs = savedLibs();
+        libs[file] = generatedCode;
+        storeLibs(libs);
+        $("gen-output").textContent = generatedCode +
+          "\n\n# Сохранено: " + path +
+          "\n# Использование: импорт \"stdlib/" + file + ".lira\" как " + file;
+        setStatus("Библиотека сохранена: " + path, "ok");
+      } catch (e) {
+        $("gen-output").textContent = "Ошибка: " + e;
+      }
+    }
+
     $("run").addEventListener("click", runCode);
     $("ask").addEventListener("click", ask);
     $("teach").addEventListener("click", teach);
     $("forget").addEventListener("click", forget);
+    $("generate").addEventListener("click", generateCode);
+    $("save-lib").addEventListener("click", saveLibrary);
+    $("to-editor").addEventListener("click", () => {
+      if (!generatedCode) return;
+      editor.value = generatedCode;
+      saveCode();
+      setStatus("Код вставлен в редактор. Нажми «Запустить».", "ok");
+    });
+    $("download-code").addEventListener("click", () => {
+      if (generatedCode) downloadText("задача.lira", generatedCode);
+    });
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("task").value = chip.dataset.task || "";
+        generateCode();
+      });
+    });
     $("save").addEventListener("click", saveCode);
     $("clear").addEventListener("click", () => setOutput(""));
     $("example").addEventListener("click", () => {
@@ -441,14 +607,7 @@ _buf.getvalue().strip()
       saveCode();
       setStatus("Загружен ai_demo.lira. Нажми «Запустить».", "ok");
     });
-    $("download").addEventListener("click", () => {
-      const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "program.lira";
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
+    $("download").addEventListener("click", () => downloadText("program.lira", editor.value));
     $("open").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -460,6 +619,18 @@ _buf.getvalue().strip()
       if (e.key === "Enter") {
         e.preventDefault();
         ask();
+      }
+    });
+    $("task").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        generateCode();
+      }
+    });
+    $("lib-name").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveLibrary();
       }
     });
     $("teach-q").addEventListener("keydown", (e) => {
@@ -474,6 +645,26 @@ _buf.getvalue().strip()
         teach();
       }
     });
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      installPrompt = e;
+      $("install").hidden = false;
+    });
+    $("install").addEventListener("click", async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      $("install").hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      $("install").hidden = true;
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW:", e));
+      });
+    }
     editor.addEventListener("input", () => localStorage.setItem(LS_CODE, editor.value));
     editor.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {

@@ -11,6 +11,7 @@ ASSETS = {
     "aiDemo": ROOT / "ai_demo.lira",
     "aiModule": ROOT / "stdlib" / "ai.lira",
     "mathModule": ROOT / "stdlib" / "матем.lira",
+    "assistant": ROOT / "lira_assistant.py",
 }
 
 
