@@ -456,6 +456,17 @@ class Result:
         self.ok, self.value, self.error = ok, value, error
     def __bool__(self):
         return self.ok
+    def __eq__(self, other):
+        if not isinstance(other, Result):
+            return NotImplemented
+        if self.ok != other.ok:
+            return False
+        return self.value == other.value if self.ok else self.error == other.error
+    def __hash__(self):
+        try:
+            return hash((self.ok, self.value, self.error))
+        except TypeError:
+            return hash((self.ok, repr(self.value), repr(self.error)))
     def __str__(self):
         return f"успех({self.value})" if self.ok else f"ошибка({self.error!r})"
     __repr__ = __str__

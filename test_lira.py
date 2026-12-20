@@ -104,6 +104,26 @@ class LiraTest(unittest.TestCase):
 """
         self.assertEqual(run_capture(src).strip().splitlines(), ["20", "ERR:bad"])
 
+    def test_result_equality_and_combinator_chaining(self):
+        src = """
+функция шаг(x)
+    успех(x * 2)
+функция показать(e)
+    "ERR:" + e
+r = успех(21)
+печать(r |> при_успехе(шаг) |> при_ошибке(показать))
+e = ошибка("bad")
+печать(e |> при_успехе(шаг) |> при_ошибке(показать))
+печать(успех(1) == успех(1))
+печать(ошибка("x") == ошибка("x"))
+печать(успех(1) == ошибка("x"))
+печать(успех([1, 2]) == успех([1, 2]))
+"""
+        self.assertEqual(
+            run_capture(src).strip().splitlines(),
+            ["успех(42)", "ERR:bad", "True", "True", "False", "True"],
+        )
+
     def test_option(self):
         src = """
 функция удвоить(x)
