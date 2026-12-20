@@ -9,6 +9,12 @@
 тяжёлых весов. В веб-версии всё собрано в один чат: код, знания, факты, погода,
 курсы, книги, статьи и репозитории.
 
+## Ссылки
+
+- Живой чат: https://r1aven15.github.io/lira/?v=8
+- Репозиторий: https://github.com/r1aven15/lira
+- APK: https://github.com/r1aven15/lira/releases/download/android-v1/lira-razum-1.4.apk
+
 ## Быстрый старт
 
 ```bash
