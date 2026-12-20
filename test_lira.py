@@ -243,6 +243,17 @@ h = http_попытка("https://example.com")
         self.assertIn(" |> ", out)
         self.assertTrue(out.endswith("\n"))
 
+        src = 'x=1+2*3\nесли x<=10 и x>2\n    печать("a#b")\n'
+        out = lira.format_source(src)
+        self.assertIn("x = 1 + 2 * 3", out)
+        self.assertIn("x <= 10", out)
+        self.assertIn("x > 2", out)
+        self.assertIn('"a#b"', out)
+
+        out = lira.format_source("функция f(x: число)->число\n    x\n")
+        self.assertIn(" -> ", out)
+        self.assertNotIn("- >", out)
+
     def test_linter(self):
         warnings = lira.lint_source("x = 5\n")
         self.assertTrue(any("не используется" in msg for _, msg in warnings))
