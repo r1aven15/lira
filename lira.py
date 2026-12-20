@@ -22,6 +22,7 @@ class LiraError(Exception):
     """Ошибка Лиры: строка, сообщение и подсказка."""
     def __init__(self, line=None, message="", hint=None):
         self.line, self.message, self.hint = line, message, hint
+        self.source = self.file = None
         super().__init__(self.__str__())
 
     def __str__(self):
@@ -33,7 +34,7 @@ class LiraError(Exception):
 
 def format_error(error, src):
     text = f"Ошибка: {error}"
-    lines = src.splitlines()
+    lines = (error.source if error.source is not None else src).splitlines()
     if error.line and 1 <= error.line <= len(lines):
         line = lines[error.line - 1].rstrip()
         indent = len(line) - len(line.lstrip())
@@ -830,6 +831,7 @@ def load_module(path, parent_env, line):
         try:
             ast = parse_source(src)
         except LiraError as e:
+            e.source, e.file = src, key
             e.hint = (e.hint + "; " if e.hint else "") + f"ошибка в модуле {module_default_name(key)}"
             raise
         menv = Env(lines=ast[2], base_dir=os.path.dirname(key))
@@ -839,6 +841,8 @@ def load_module(path, parent_env, line):
         try:
             run(ast, menv)
         except LiraError as e:
+            if e.source is None:
+                e.source, e.file = src, key
             if "ошибка в модуле" not in (e.hint or "") and not e.message.startswith("циклический импорт"):
                 e.hint = (e.hint + "; " if e.hint else "") + f"ошибка в модуле {module_default_name(key)}"
             raise
