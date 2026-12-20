@@ -167,6 +167,10 @@
       background: linear-gradient(135deg, #0f766e, #6d28d9);
       border-color: transparent;
     }
+    .retry {
+      background: #7f1d1d;
+      border-color: #b91c1c;
+    }
     .gen { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
     .gen-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .gen-row input { flex: 1 1 180px; }
@@ -210,9 +214,10 @@
     <h1>Лира <span>v2</span></h1>
     <div class="tagline">
       язык, который читается как мысль · <a href="https://github.com/r1aven15/lira">GitHub</a>
-      · <span class="badge">Python в браузере</span>
+      · <span class="badge">Python в браузере</span> · <span class="badge">студия 3</span>
     </div>
     <button id="install" class="install" hidden>Установить приложение</button>
+    <button id="retry" class="retry" hidden>Перезагрузить</button>
   </header>
 
   <main>
@@ -291,7 +296,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-  <script src="assets.js"></script>
+  <script src="assets.js?v=3"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const editor = $("editor");
@@ -304,6 +309,7 @@
     const saveLibBtn = $("save-lib");
     const toEditorBtn = $("to-editor");
     const downloadCodeBtn = $("download-code");
+    const retryBtn = $("retry");
     const LS_CODE = "lira_code_v2";
     const LS_MEM = "lira_memory_v2";
     const LS_LIBS = "lira_libs_v1";
@@ -312,6 +318,14 @@
     let ready = false;
     let generatedCode = "";
     let installPrompt = null;
+    let initWatchdog = null;
+
+    function withTimeout(promise, ms, message) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms)),
+      ]);
+    }
 
     function setStatus(text, kind = "") {
       statusEl.textContent = text;
@@ -360,12 +374,23 @@
 
     async function init() {
       editor.value = localStorage.getItem(LS_CODE) || LIRA_ASSETS.examples;
+      retryBtn.hidden = true;
+      initWatchdog = setTimeout(() => {
+        if (!ready) {
+          retryBtn.hidden = false;
+          setStatus("Загрузка идёт дольше обычного. Проверь интернет или нажми «Перезагрузить».", "err");
+        }
+      }, 30000);
       try {
         if (typeof loadPyodide !== "function") {
           throw new Error("Pyodide не загрузился. Проверь интернет и обнови страницу.");
         }
-        setStatus("Загрузка Pyodide…");
-        pyodide = await loadPyodide();
+        setStatus("Загрузка Pyodide… Это может занять до минуты.");
+        pyodide = await withTimeout(
+          loadPyodide(),
+          120000,
+          "Pyodide не загрузился за 2 минуты. Проверь интернет и нажми «Перезагрузить»."
+        );
         setStatus("Подготовка файлов…");
         pyodide.globals.set("LIRA_SRC", LIRA_ASSETS.lira);
         pyodide.globals.set("AI_SRC", LIRA_ASSETS.aiModule);
@@ -374,7 +399,8 @@
         pyodide.globals.set("MEM_SRC", localStorage.getItem(LS_MEM) || LIRA_ASSETS.memory || "");
         pyodide.globals.set("LIBS_JSON", localStorage.getItem(LS_LIBS) || "{}");
         await pyodide.runPythonAsync(`
-import os, json
+import sys, os, json, importlib
+sys.path.insert(0, os.getcwd())
 os.makedirs("stdlib", exist_ok=True)
 open("lira.py", "w", encoding="utf-8").write(LIRA_SRC)
 open("stdlib/ai.lira", "w", encoding="utf-8").write(AI_SRC)
@@ -388,6 +414,7 @@ except Exception:
     _libs = {}
 for _name, _code in _libs.items():
     open("stdlib/" + _name + ".lira", "w", encoding="utf-8").write(_code)
+importlib.invalidate_caches()
 import lira
 try:
     from pyodide.http import open_url
@@ -398,12 +425,16 @@ except Exception:
     pass
 `);
         ready = true;
+        clearTimeout(initWatchdog);
+        retryBtn.hidden = true;
         runBtn.disabled = false;
         askBtn.disabled = false;
         teachBtn.disabled = false;
         generateBtn.disabled = false;
         setStatus("Готово. Python работает локально в браузере.", "ok");
       } catch (e) {
+        clearTimeout(initWatchdog);
+        retryBtn.hidden = false;
         console.error(e);
         setStatus("Ошибка загрузки: " + e.message, "err");
       }
@@ -650,6 +681,7 @@ str(lira_assistant.save_library(LIB_NAME, LIB_CODE))
       installPrompt = e;
       $("install").hidden = false;
     });
+    retryBtn.addEventListener("click", () => location.reload());
     $("install").addEventListener("click", async () => {
       if (!installPrompt) return;
       installPrompt.prompt();
@@ -662,7 +694,7 @@ str(lira_assistant.save_library(LIB_NAME, LIB_CODE))
     });
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW:", e));
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch((e) => console.warn("SW:", e));
       });
     }
     editor.addEventListener("input", () => localStorage.setItem(LS_CODE, editor.value));

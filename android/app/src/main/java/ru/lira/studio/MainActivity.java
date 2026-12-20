@@ -9,7 +9,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
-    private static final String START_URL = "https://r1aven15.github.io/lira/";
+    private static final String START_URL = "https://r1aven15.github.io/lira/?v=3";
     private WebView webView;
 
     @Override
