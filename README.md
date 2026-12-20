@@ -138,7 +138,7 @@ python3 учитель.py
 
 - **Приложение:** открой https://r1aven15.github.io/lira/ в Chrome и нажми
   «Установить приложение». Лира появится на главном экране.
-- **APK:** скачай `app-debug.apk` (1.4) из
+- **APK:** скачай `lira-razum-1.4.apk` (1.4) из
   [релиза Android](https://github.com/r1aven15/lira/releases/tag/android-v1).
   APK — это WebView-обёртка вокруг той же Студии; нужен интернет. Пакет
   `ru.lira.mind` ставится рядом со старой «Лира Студия».

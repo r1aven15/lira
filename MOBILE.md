@@ -21,7 +21,11 @@
 
 **https://github.com/r1aven15/lira/releases/tag/android-v1**
 
-Файл: `app-debug.apk` (версия 1.4, пакет `ru.lira.mind`). Это WebView-обёртка
+Прямая ссылка на файл:
+
+**https://github.com/r1aven15/lira/releases/download/android-v1/lira-razum-1.4.apk**
+
+Файл: `lira-razum-1.4.apk` (версия 1.4, пакет `ru.lira.mind`). Это WebView-обёртка
 вокруг той же Студии. Разреши установку из неизвестных источников, если Android
 попросит. Новая «Лира Разум» ставится рядом со старой «Лира Студия»; старую
 можно удалить. Подпись теперь постоянная, поэтому следующие обновления будут

@@ -44,10 +44,19 @@ jobs:
       - name: Собрать debug APK
         run: gradle -p android assembleDebug
 
+      - name: Подготовить имя APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/lira-razum-1.4.apk
+
       - uses: actions/upload-artifact@v4
         with:
-          name: lira-studio-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: lira-razum-apk
+          path: android/app/build/outputs/apk/debug/lira-razum-1.4.apk
+
+      - name: Удалить старое имя APK
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset android-v1 app-debug.apk -y
 
       - name: Опубликовать APK в релизе
         uses: softprops/action-gh-release@v2
@@ -58,6 +67,6 @@ jobs:
             APK для Android. Приложение открывает Лира Студию:
             редактор, поиск источников, обучение ИИ и генератор кода.
             Версия 1.4, пакет ru.lira.mind, постоянная подпись.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/debug/lira-razum-1.4.apk
           fail_on_unmatched_files: true
           make_latest: true
