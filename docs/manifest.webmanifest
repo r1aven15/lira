@@ -3,7 +3,7 @@
   "short_name": "Лира",
   "description": "Язык Лира: редактор, обучение ИИ и генератор кода.",
   "lang": "ru",
-  "start_url": "./",
+  "start_url": "./?v=3",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

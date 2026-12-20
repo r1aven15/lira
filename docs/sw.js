@@ -1,4 +1,4 @@
-const CACHE = "lira-studio-v3";
+const CACHE = "lira-studio-v4";
 const CORE = [
   "./",
   "./index.html",
@@ -13,7 +13,10 @@ self.addEventListener("install", (event) => {
     const cache = await caches.open(CACHE);
     // Установка не должна ждать зависший файл дольше 5 секунд.
     await Promise.race([
-      Promise.allSettled(CORE.map((url) => cache.add(url))),
+      Promise.allSettled(CORE.map(async (url) => {
+        const response = await fetch(url, { cache: "reload" });
+        if (response.ok) await cache.put(url, response);
+      })),
       new Promise((resolve) => setTimeout(resolve, 5000)),
     ]);
     await self.skipWaiting();
@@ -42,7 +45,7 @@ self.addEventListener("fetch", (event) => {
   if (isFresh) {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-cache" });
         const cache = await caches.open(CACHE);
         cache.put(request, response.clone());
         return response;
