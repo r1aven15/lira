@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1120">
   <meta name="application-name" content="Лира Разум">
-  <link rel="manifest" href="manifest.webmanifest?v=8">
+  <link rel="manifest" href="manifest.webmanifest?v=9">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>Лира Разум — один чат: код, знания, факты</title>
@@ -236,6 +236,52 @@
       line-height: 1.55;
     }
     .hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.45; }
+    .guide-intro { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .guide-card {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .guide-card.wide { grid-column: 1 / -1; }
+    .guide-card h3 {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 13px;
+      letter-spacing: .02em;
+    }
+    .guide-card p { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .guide-card pre {
+      margin: 0;
+      padding: 9px;
+      background: #07101f;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: auto;
+      color: var(--code);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .guide-card kbd {
+      white-space: nowrap;
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: #17233d;
+      color: var(--text);
+      font-size: 11px;
+    }
+    .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     .badge {
       display: inline-block;
       padding: 3px 8px;
@@ -262,12 +308,13 @@
       <h1>Лира <span>Разум</span></h1>
       <div class="tagline">
         один чат: код, знания, факты · <a href="https://github.com/r1aven15/lira">GitHub</a>
-        · <span class="badge">Python в браузере</span> · <span class="badge">чат 8</span>
+        · <span class="badge">Python в браузере</span> · <span class="badge">чат 9</span>
       </div>
     </div>
     <div class="top-actions">
       <button id="install" class="install" hidden>Установить приложение</button>
       <button id="retry" class="retry" hidden>Перезагрузить</button>
+      <button id="guide-toggle">Инструкция</button>
       <button id="editor-toggle">Редактор</button>
     </div>
   </header>
@@ -319,9 +366,93 @@
         Первый запуск скачивает Pyodide (~10 МБ), дальше браузер может кешировать.
       </div>
     </details>
+
+    <details id="guide-panel" class="editor-panel guide-panel">
+      <summary>Инструкция по кодингу</summary>
+      <p class="guide-intro">
+        Лира читается как мысль. Отступ — 4 пробела, одна строка — одна инструкция,
+        последнее выражение функции возвращается само. Ошибка показывает строку и подсказку.
+        Полная документация — <a href="https://github.com/r1aven15/lira/blob/main/lira.md">lira.md</a>.
+      </p>
+      <div class="guide-grid">
+        <section class="guide-card">
+          <h3>Переменные и ветки</h3>
+          <pre>имя = "Лира"
+изменяемое счёт = 0
+если счёт == 0
+    печать("старт")
+иначе
+    печать("продолжаем")</pre>
+        </section>
+        <section class="guide-card">
+          <h3>Циклы</h3>
+          <pre>для n в [1, 2, 3]
+    печать(n)
+пока счёт &lt; 3
+    счёт = счёт + 1</pre>
+        </section>
+        <section class="guide-card">
+          <h3>Функции</h3>
+          <pre>функция квадрат(x)
+    x * x
+
+печать(квадрат(7))</pre>
+          <p>Последнее выражение — возвращаемое значение.</p>
+        </section>
+        <section class="guide-card">
+          <h3>Пайплайны</h3>
+          <pre>5 |> квадрат |> печать
+"Лира" |> длина</pre>
+          <p>Значение слева становится первым аргументом.</p>
+        </section>
+        <section class="guide-card">
+          <h3>Результат[Т]</h3>
+          <pre>r = успех(21)
+r |> при_успехе(квадрат)
+
+ошибка("нет") |> при_ошибке(печать)</pre>
+          <p>Успех или ошибка без исключений.</p>
+        </section>
+        <section class="guide-card">
+          <h3>МожетБыть[Т]</h3>
+          <pre>о = есть(5)
+о |> при_есть(квадрат)
+нет() |> значение_или(0)
+безопасно(о)</pre>
+          <p>Значение может быть, а может и нет.</p>
+        </section>
+        <section class="guide-card">
+          <h3>Параллельно</h3>
+          <pre>резы = параллельно
+    задержка(2)
+    задержка(1)</pre>
+          <p>Порядок сохраняется, ошибка назовёт элемент.</p>
+        </section>
+        <section class="guide-card">
+          <h3>Модули</h3>
+          <pre>импорт "stdlib/матем.lira" как матем
+печать(матем.удвоить(5))</pre>
+          <p>Путь — от каталога текущего файла.</p>
+        </section>
+        <section class="guide-card wide">
+          <h3>Ошибки и подсказки</h3>
+          <pre>Ошибка: Строка 2: деление на ноль
+Подсказка: проверь делитель.</pre>
+          <p>
+            Номер строки, сообщение и следующий шаг. Частые причины: деление на ноль,
+            индекс вне границ, неверное число аргументов.
+            <kbd>Ctrl</kbd>+<kbd>Enter</kbd> запускает код. Код сохраняется в браузере.
+          </p>
+        </section>
+      </div>
+      <div class="guide-actions">
+        <button id="guide-example" class="primary">Вставить пример в редактор</button>
+        <button id="guide-download">Скачать шпаргалку .lira</button>
+      </div>
+    </details>
   </main>
 
-  <script src="assets.js?v=8"></script>
+  <script src="assets.js?v=9"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const editor = $("editor");
@@ -332,9 +463,24 @@
     const messages = $("messages");
     const input = $("chat-input");
     const editorPanel = $("editor-panel");
+    const guidePanel = $("guide-panel");
     const LS_CODE = "lira_code_v2";
     const LS_MEM = "lira_memory_v2";
     const LS_LIBS = "lira_libs_v1";
+    const GUIDE_SNIPPET = `# Мини-шпаргалка Лиры
+имя = "Лира"
+изменяемое счёт = 0
+для n в [1, 2, 3]
+    счёт = счёт + n
+печать("Сумма:", счёт)
+
+функция квадрат(x)
+    x * x
+печать("Квадрат:", 5 |> квадрат)
+
+r = успех(21)
+печать("Результат:", r |> при_успехе(квадрат))
+`;
 
     let pyodide = null;
     let ready = false;
@@ -762,6 +908,18 @@ except Exception:
       editorPanel.open = !editorPanel.open;
       if (editorPanel.open) editorPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+    $("guide-toggle").addEventListener("click", () => {
+      guidePanel.open = !guidePanel.open;
+      if (guidePanel.open) guidePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    $("guide-example").addEventListener("click", () => {
+      editor.value = GUIDE_SNIPPET;
+      saveCode();
+      editorPanel.open = true;
+      editorPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      setStatus("Пример вставлен в редактор. Нажми «Запустить» или Ctrl+Enter.", "ok");
+    });
+    $("guide-download").addEventListener("click", () => downloadText("шпаргалка-лира.lira", GUIDE_SNIPPET));
     $("run").addEventListener("click", runCode);
     $("save").addEventListener("click", () => {
       saveCode();

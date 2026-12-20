@@ -1,4 +1,4 @@
-const CACHE = "lira-studio-v8";
+const CACHE = "lira-studio-v9";
 const CORE = [
   "./",
   "./index.html",

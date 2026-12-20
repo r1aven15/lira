@@ -329,6 +329,19 @@ h = http_попытка("https://example.com")
         self.assertIn("|   ^", text)
         self.assertIn("Подсказка", text)
 
+    def test_web_app_has_coding_guide(self):
+        html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Инструкция по кодингу", html)
+        self.assertIn('id="guide-panel"', html)
+        self.assertIn('id="guide-example"', html)
+        marker = "const GUIDE_SNIPPET = `"
+        start = html.index(marker) + len(marker)
+        code = html[start:html.index("`;", start)]
+        self.assertEqual(
+            run_capture(code).strip().splitlines(),
+            ["Сумма: 6", "Квадрат: 25", "Результат: 441"],
+        )
+
     def test_formatter_idempotent_and_examples_still_run(self):
         src = (ROOT / "examples.lira").read_text(encoding="utf-8")
         once = lira.format_source(src)
