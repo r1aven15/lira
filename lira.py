@@ -960,6 +960,29 @@ def _json_разбор(s):
     return json.loads(s)
 
 
+def _json_попытка(s):
+    try:
+        return Result(True, value=json.loads(str(s)))
+    except Exception as e:
+        return Result(False, error=f"не удалось разобрать JSON: {e}")
+
+
+def _поле(obj, key):
+    if isinstance(obj, dict):
+        return obj.get(str(key))
+    if isinstance(obj, list):
+        try:
+            index = int(key)
+        except (TypeError, ValueError):
+            raise LiraError(None, f"поле() ожидает целый индекс для списка, получено {key!r}",
+                            "используй число") from None
+        if 0 <= index < len(obj):
+            return obj[index]
+        raise LiraError(None, f"поле(): индекс {index} вне границ", f"допустимо 0..{len(obj) - 1}")
+    raise LiraError(None, f"поле() не работает с типом {type_name_ru(obj)}",
+                    "поле нужно для JSON-объектов и списков")
+
+
 def _файл_есть(path):
     return os.path.exists(str(path))
 
@@ -1004,11 +1027,51 @@ def _http_получить(url, timeout=10):
         raise LiraError(None, f"не удалось получить {url}: {e}", "проверь адрес и сеть") from None
 
 
+def _http_попытка(url, timeout=10):
+    try:
+        return Result(True, value=_http_получить(url, timeout))
+    except LiraError as e:
+        return Result(False, error=str(e))
+
+
 def _html_текст(s):
     text = re.sub(r"(?is)<(script|style)\b.*?>.*?</\1>", " ", str(s))
     text = re.sub(r"(?s)<[^>]+>", " ", text)
     text = html_module.unescape(text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _html_ссылки(s, base=""):
+    result = []
+    for match in re.finditer(r"(?is)<a\b([^>]*)>(.*?)</a>", str(s)):
+        attrs, body = match.group(1), match.group(2)
+        href_match = re.search(r"""(?is)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", attrs)
+        if not href_match:
+            continue
+        href = next((g for g in href_match.groups() if g is not None), "")
+        href = html_module.unescape(href.strip())
+        if href.startswith("//"):
+            href = "https:" + href
+        elif href.startswith("/") and base:
+            href = urllib.parse.urljoin(str(base), href)
+        title = re.sub(r"(?s)<[^>]+>", " ", body)
+        title = html_module.unescape(re.sub(r"\s+", " ", title)).strip()
+        result.append([href, title])
+    return result
+
+
+def _url_кодировать(s):
+    return urllib.parse.quote_plus(str(s))
+
+
+def _url_путь(s):
+    return urllib.parse.quote(str(s), safe="")
+
+
+def _url_параметр(url, name):
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(str(url)).query)
+    values = query.get(str(name))
+    return values[0] if values else ""
 
 
 def _слова(text):
@@ -1189,9 +1252,12 @@ def make_builtins(env):
         "содержит": _содержит, "заменить": _заменить, "найти": _найти,
         "первый": _первый, "последний": _последний,
         "json_строка": _json_строка, "json_разбор": _json_разбор,
+        "json_попытка": _json_попытка, "поле": _поле,
         "файл_есть": _файл_есть, "файл_читать": _файл_читать, "файл_писать": _файл_писать,
         "сохранить": _сохранить, "загрузить": _загрузить, "байты": _байты,
-        "http_получить": _http_получить, "html_текст": _html_текст,
+        "http_получить": _http_получить, "http_попытка": _http_попытка,
+        "html_текст": _html_текст, "html_ссылки": _html_ссылки,
+        "url_кодировать": _url_кодировать, "url_путь": _url_путь, "url_параметр": _url_параметр,
         "слова": _слова, "основы": _основы, "коды": _коды,
         "похожесть": _похожесть, "совпадение": _совпадение,
         "успех": _успех, "ошибка": _ошибка, "это_успех": _это_успех,
@@ -1216,10 +1282,14 @@ BUILTIN_RETURN = {
     "свернуть": "любой", "разбить": "список[строка]", "соединить": "строка",
     "обрезать": "строка", "верх": "строка", "низ": "строка", "содержит": "логическое",
     "заменить": "строка", "найти": "число", "первый": "любой", "последний": "любой",
-    "json_строка": "строка", "json_разбор": "любой", "файл_есть": "логическое",
+    "json_строка": "строка", "json_разбор": "любой", "json_попытка": "Результат",
+    "поле": "любой", "файл_есть": "логическое",
     "файл_читать": "строка", "файл_писать": "пусто", "сохранить": "пусто",
     "загрузить": "любой", "байты": "число",
-    "http_получить": "строка", "html_текст": "строка", "слова": "список[строка]",
+    "http_получить": "строка", "http_попытка": "Результат",
+    "html_текст": "строка", "html_ссылки": "список[список[строка]]",
+    "url_кодировать": "строка", "url_путь": "строка", "url_параметр": "строка",
+    "слова": "список[строка]",
     "основы": "список[строка]", "коды": "список[список[любой]]",
     "похожесть": "число", "совпадение": "число",
     "успех": "Результат[любой]", "ошибка": "Результат[любой]",

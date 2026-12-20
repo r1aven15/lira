@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1120">
   <meta name="application-name" content="Лира Студия">
-  <link rel="manifest" href="manifest.webmanifest?v=4">
+  <link rel="manifest" href="manifest.webmanifest?v=5">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>Лира Студия — код, ИИ и обучение</title>
@@ -214,7 +214,7 @@
     <h1>Лира <span>v2</span></h1>
     <div class="tagline">
       язык, который читается как мысль · <a href="https://github.com/r1aven15/lira">GitHub</a>
-      · <span class="badge">Python в браузере</span> · <span class="badge">студия 4</span>
+      · <span class="badge">Python в браузере</span> · <span class="badge">студия 5</span>
     </div>
     <button id="install" class="install" hidden>Установить приложение</button>
     <button id="retry" class="retry" hidden>Перезагрузить</button>
@@ -295,7 +295,7 @@
     </section>
   </main>
 
-  <script src="assets.js?v=4"></script>
+  <script src="assets.js?v=5"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const editor = $("editor");
@@ -415,6 +415,7 @@
         setStatus("Подготовка файлов…");
         pyodide.globals.set("LIRA_SRC", LIRA_ASSETS.lira);
         pyodide.globals.set("AI_SRC", LIRA_ASSETS.aiModule);
+        pyodide.globals.set("SEARCH_SRC", LIRA_ASSETS.searchModule);
         pyodide.globals.set("MATH_SRC", LIRA_ASSETS.mathModule);
         pyodide.globals.set("ASSISTANT_SRC", LIRA_ASSETS.assistant);
         pyodide.globals.set("MEM_SRC", localStorage.getItem(LS_MEM) || LIRA_ASSETS.memory || "");
@@ -425,6 +426,7 @@ sys.path.insert(0, os.getcwd())
 os.makedirs("stdlib", exist_ok=True)
 open("lira.py", "w", encoding="utf-8").write(LIRA_SRC)
 open("stdlib/ai.lira", "w", encoding="utf-8").write(AI_SRC)
+open("stdlib/search.lira", "w", encoding="utf-8").write(SEARCH_SRC)
 open("stdlib/матем.lira", "w", encoding="utf-8").write(MATH_SRC)
 open("lira_assistant.py", "w", encoding="utf-8").write(ASSISTANT_SRC)
 if MEM_SRC:
