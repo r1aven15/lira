@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import contextlib
+import io
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import lira
+
+ROOT = Path(__file__).resolve().parent
+
+
+def run_capture(src, base_dir=None):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        lira.run_source(src, base_dir=base_dir or str(ROOT))
+    return buf.getvalue()
+
+
+class LiraTest(unittest.TestCase):
+    def setUp(self):
+        lira.MODULE_CACHE.clear()
+
+    def test_arithmetic_and_implicit_return(self):
+        src = """
+функция квадрат(x)
+    x * x
+печать(квадрат(7))
+"""
+        self.assertEqual(run_capture(src).strip(), "49")
+
+    def test_factorial(self):
+        src = """
+функция факториал(n)
+    если n <= 1
+        1
+    иначе
+        n * факториал(n - 1)
+печать(факториал(5))
+"""
+        self.assertEqual(run_capture(src).strip(), "120")
+
+    def test_mutable_variable(self):
+        src = """
+изменяемое x = 0
+для n в [1, 2, 3]
+    x = x + n
+печать(x)
+"""
+        self.assertEqual(run_capture(src).strip(), "6")
+
+    def test_constant_reassignment_errors(self):
+        with self.assertRaises(lira.LiraError) as cm:
+            run_capture("x = 1\nx = 2\n")
+        self.assertIn("константа", str(cm.exception))
+
+    def test_pipeline(self):
+        src = """
+функция удвоить(x)
+    x * 2
+функция прибавить(x, y)
+    x + y
+печать(5 |> удвоить |> прибавить(1))
+"""
+        self.assertEqual(run_capture(src).strip(), "11")
+
+    def test_result(self):
+        src = """
+функция удвоить(x)
+    x * 2
+функция показать(e)
+    "ERR:" + e
+печать(успех(10) |> при_успехе(удвоить))
+печать(ошибка("bad") |> при_ошибке(показать))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["20", "ERR:bad"])
+
+    def test_option(self):
+        src = """
+функция удвоить(x)
+    x * 2
+печать(есть(5) |> при_есть(удвоить))
+печать(нет() |> значение_или(0))
+печать(безопасно(пусто))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["10", "0", "нет()"])
+
+    def test_indexing(self):
+        src = 'печать([10, 20, 30][1], "Лира"[0])\n'
+        self.assertEqual(run_capture(src).strip(), "20 Л")
+
+    def test_parallel(self):
+        src = """
+функция квадрат(x)
+    пауза(0.01)
+    x * x
+резы = параллельно
+    квадрат(2)
+    квадрат(3)
+печать(резы)
+"""
+        self.assertEqual(run_capture(src).strip(), "[4, 9]")
+
+    def test_import_module(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "mod.lira").write_text(
+                "функция удвоить(x)\n    x * 2\nконстанта = 42\n",
+                encoding="utf-8",
+            )
+            src = 'импорт "mod.lira" как м\nпечать(м.удвоить(5), м.константа)\n'
+            self.assertEqual(run_capture(src, base_dir=d).strip(), "10 42")
+
+    def test_type_inference_and_strict(self):
+        src = 'функция f(x: число) -> число\n    "строка"\n'
+        ast = lira.parse_source(src)
+        inf = lira.TypeInferencer(ast).run()
+        self.assertTrue(any("возвращает" in msg for _, msg in inf.diagnostics))
+        self.assertIn("функция f(x: число) -> число", inf.report())
+
+    def test_inference_result_and_option(self):
+        src = "r = успех(5)\no = есть(\"x\")\n"
+        inf = lira.TypeInferencer(lira.parse_source(src)).run()
+        self.assertIn("r: Результат[число]", inf.report())
+        self.assertIn("o: МожетБыть[строка]", inf.report())
+
+    def test_formatter(self):
+        src = "x\t=\t1\nпечать(  x|>строка )\n"
+        out = lira.format_source(src)
+        self.assertIn(" |> ", out)
+        self.assertTrue(out.endswith("\n"))
+
+    def test_linter(self):
+        warnings = lira.lint_source("x = 5\n")
+        self.assertTrue(any("не используется" in msg for _, msg in warnings))
+        warnings = lira.lint_source("печать(пусто)\n")
+        self.assertTrue(any("пусто" in msg for _, msg in warnings))
+
+    def test_line_aware_errors(self):
+        with self.assertRaises(lira.LiraError) as cm:
+            run_capture("x = 1\ny = 1 / 0\n")
+        text = str(cm.exception)
+        self.assertIn("Строка 2", text)
+        self.assertIn("деление на ноль", text)
+
+    def test_ai_stemming_and_overlap(self):
+        src = """
+печать(совпадение("Как работает пайплайн?", "Пайплайны передают значение."))
+печать(совпадение("Как работает пайплайн?", "Лира — учебный язык."))
+печать(основы("Пайплайны читаются"))
+"""
+        out = run_capture(src).strip().splitlines()
+        self.assertGreater(float(out[0]), float(out[1]))
+        self.assertIn("пайплайн", out[2])
+
+    def test_ai_module_answer(self):
+        src = """
+импорт "stdlib/ai.lira" как ии
+изменяемое база = ии.запомнить(ии.новый(), "Пайплайны передают значение слева.", "Пайплайн — это |>.")
+база = ии.запомнить(база, "Лира — учебный язык.", "Лира — это язык.")
+печать(ии.ответ(база, "Что такое пайплайн?"))
+печать(ии.ответ(база, "Что такое квантовая хромодинамика?"))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["Пайплайн — это |>.", "Не знаю."])
+
+    def test_ai_learn_text(self):
+        src = """
+импорт "stdlib/ai.lira" как ии
+база = ии.выучить_текст(ии.новый(), "Лира хранит память в JSON. Лира умеет искать по тексту.")
+печать(ии.ответ(база, "Где Лира хранит память?"))
+печать(ии.размер(база))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["Лира хранит память в JSON", "2"])
+
+    def test_input_builtin(self):
+        src = 'имя = ввод("имя? ")\nпечать("Привет, " + имя)\n'
+        with patch("builtins.input", return_value="Мир"):
+            out = run_capture(src)
+        self.assertIn("Привет, Мир", out)
+
+    def test_save_and_load(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "mem.json")
+            src = f'''
+сохранить("{path}", [["а", 1], ["б", 2]])
+данные = загрузить("{path}")
+печать(данные[1][0], данные[1][1])
+'''
+            self.assertEqual(run_capture(src).strip(), "б 2")
+
+    def test_examples_run(self):
+        src = (ROOT / "examples.lira").read_text(encoding="utf-8")
+        out = run_capture(src, base_dir=str(ROOT))
+        self.assertIn("Параллельно: [4, 9]", out)
+        self.assertIn("Результат: 42", out)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

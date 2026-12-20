@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Лира v2 — браузер</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --panel: #111c33;
+      --panel-2: #0f172a;
+      --line: #24324d;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #67e8f9;
+      --accent-2: #a78bfa;
+      --ok: #34d399;
+      --err: #fb7185;
+      --code: #dbeafe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1000px 600px at 10% -10%, rgba(103, 232, 249, .16), transparent 60%),
+        radial-gradient(800px 500px at 100% 0%, rgba(167, 139, 250, .14), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    header {
+      padding: 22px clamp(14px, 4vw, 34px) 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 36px);
+      letter-spacing: -.02em;
+    }
+    h1 span { color: var(--accent); }
+    .tagline { color: var(--muted); font-size: 14px; }
+    .tagline a { color: var(--accent); text-decoration: none; }
+    main {
+      padding: 10px clamp(12px, 4vw, 34px) 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+      gap: 16px;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 35%), var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      min-width: 0;
+      box-shadow: 0 18px 50px rgba(0,0,0,.22);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    button, .file-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #17233d;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .08s ease, border-color .15s ease, background .15s ease;
+      user-select: none;
+    }
+    button:hover, .file-btn:hover { border-color: var(--accent); background: #1c2b4a; }
+    button:active, .file-btn:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, #0891b2, #6d28d9);
+      border-color: transparent;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button:disabled { opacity: .45; cursor: wait; }
+    .file-btn input { display: none; }
+    textarea, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--code);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      outline: none;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(103,232,249,.12); }
+    #editor { min-height: 52vh; resize: vertical; tab-size: 4; }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    .panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--muted);
+      margin: 2px 0 8px;
+      font-weight: 700;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    #output {
+      min-height: 26vh;
+      max-height: 42vh;
+      overflow: auto;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      color: #c7d2fe;
+    }
+    .chat { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .chat-row { display: flex; gap: 8px; }
+    .chat-row input { flex: 1; }
+    #chat-output {
+      margin-top: 10px;
+      min-height: 58px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      color: #bbf7d0;
+    }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.45; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(103,232,249,.12);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(103,232,249,.25);
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      #editor { min-height: 44vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Лира <span>v2</span></h1>
+    <div class="tagline">
+      язык, который читается как мысль · <a href="https://github.com/r1aven15/lira">GitHub</a>
+      · <span class="badge">Python в браузере</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <button id="run" class="primary" disabled>▶ Запустить</button>
+        <button id="example">Пример</button>
+        <button id="ai-demo">ИИ-демо</button>
+        <button id="save">Сохранить</button>
+        <button id="download">Скачать .lira</button>
+        <label class="file-btn">Открыть<input id="open" type="file" accept=".lira,.txt,text/plain"></label>
+        <button id="clear">Очистить вывод</button>
+      </div>
+      <div class="panel-title">Редактор</div>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="status" class="status">Загрузка Python…</div>
+      <div class="hint">
+        Ctrl+Enter — запуск. Код автоматически сохраняется в браузере.
+        Первый запуск скачивает Pyodide (~10 МБ), дальше браузер может кешировать.
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Вывод</div>
+      <pre id="output">Здесь появится результат.</pre>
+
+      <div class="chat">
+        <div class="panel-title">Чат с памятью</div>
+        <div class="chat-row">
+          <input id="question" type="text" placeholder="Спросите Лиру…" autocomplete="off">
+          <button id="ask" disabled>Спросить</button>
+        </div>
+        <pre id="chat-output">Нажми «ИИ-демо» и «Запустить», чтобы создать память, затем задай вопрос.</pre>
+        <div class="hint">
+          Память хранится в <code>localStorage</code> и переживает перезагрузку страницы.
+          Сетевые функции в браузере могут быть ограничены CORS.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script src="assets.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const editor = $("editor");
+    const output = $("output");
+    const statusEl = $("status");
+    const runBtn = $("run");
+    const askBtn = $("ask");
+    const LS_CODE = "lira_code_v2";
+    const LS_MEM = "lira_memory_v2";
+
+    let pyodide = null;
+    let ready = false;
+
+    function setStatus(text, kind = "") {
+      statusEl.textContent = text;
+      statusEl.className = "status " + kind;
+    }
+
+    function setOutput(text) {
+      output.textContent = text || "(нет вывода)";
+    }
+
+    function saveCode() {
+      localStorage.setItem(LS_CODE, editor.value);
+      setStatus("Код сохранён в браузере.", "ok");
+    }
+
+    function syncMemory() {
+      if (!pyodide) return;
+      try {
+        const mem = pyodide.FS.readFile("ai_memory.json", { encoding: "utf8" });
+        localStorage.setItem(LS_MEM, mem);
+      } catch (e) {
+        // памяти ещё нет — это нормально
+      }
+    }
+
+    async function init() {
+      editor.value = localStorage.getItem(LS_CODE) || LIRA_ASSETS.examples;
+      try {
+        if (typeof loadPyodide !== "function") {
+          throw new Error("Pyodide не загрузился. Проверь интернет и обнови страницу.");
+        }
+        setStatus("Загрузка Pyodide…");
+        pyodide = await loadPyodide();
+        setStatus("Подготовка файлов…");
+        pyodide.globals.set("LIRA_SRC", LIRA_ASSETS.lira);
+        pyodide.globals.set("AI_SRC", LIRA_ASSETS.aiModule);
+        pyodide.globals.set("MATH_SRC", LIRA_ASSETS.mathModule);
+        pyodide.globals.set("MEM_SRC", localStorage.getItem(LS_MEM) || LIRA_ASSETS.memory || "");
+        await pyodide.runPythonAsync(`
+import os
+os.makedirs("stdlib", exist_ok=True)
+open("lira.py", "w", encoding="utf-8").write(LIRA_SRC)
+open("stdlib/ai.lira", "w", encoding="utf-8").write(AI_SRC)
+open("stdlib/матем.lira", "w", encoding="utf-8").write(MATH_SRC)
+if MEM_SRC:
+    open("ai_memory.json", "w", encoding="utf-8").write(MEM_SRC)
+import lira
+try:
+    from pyodide.http import open_url
+    def _browser_http(url, timeout=10):
+        return open_url(url).read()
+    lira._http_получить = _browser_http
+except Exception:
+    pass
+`);
+        ready = true;
+        runBtn.disabled = false;
+        askBtn.disabled = false;
+        setStatus("Готово. Python работает локально в браузере.", "ok");
+      } catch (e) {
+        console.error(e);
+        setStatus("Ошибка загрузки: " + e.message, "err");
+      }
+    }
+
+    async function runCode() {
+      if (!ready) return;
+      const code = editor.value;
+      localStorage.setItem(LS_CODE, code);
+      setStatus("Выполнение…");
+      runBtn.disabled = true;
+      pyodide.globals.set("USER_CODE", code);
+      try {
+        const result = await pyodide.runPythonAsync(`
+import io, contextlib, traceback, lira
+lira.MODULE_CACHE.clear()
+_buf = io.StringIO()
+try:
+    with contextlib.redirect_stdout(_buf):
+        lira.run_source(USER_CODE, base_dir=".")
+    _out = _buf.getvalue()
+except lira.LiraError as _e:
+    _out = _buf.getvalue() + ("\\n" if _buf.getvalue() else "") + str(_e)
+except Exception:
+    _out = _buf.getvalue() + ("\\n" if _buf.getvalue() else "") + traceback.format_exc()
+_out
+`);
+        setOutput(result);
+        syncMemory();
+        setStatus("Готово.", "ok");
+      } catch (e) {
+        setOutput(String(e));
+        setStatus("Ошибка выполнения.", "err");
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    async function ask() {
+      if (!ready) return;
+      const q = $("question").value.trim();
+      if (!q) return;
+      $("chat-output").textContent = "…";
+      pyodide.globals.set("QUESTION", q);
+      try {
+        const result = await pyodide.runPythonAsync(`
+import io, contextlib, json, lira
+lira.MODULE_CACHE.clear()
+_code = 'импорт "stdlib/ai.lira" как ии\\n' \\
+        'изменяемое база = ии.новый()\\n' \\
+        'если файл_есть("ai_memory.json")\\n' \\
+        '    база = ии.загрузить_базу("ai_memory.json")\\n' \\
+        'печать(ии.ответ(база, ' + json.dumps(QUESTION) + '))\\n'
+_buf = io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    lira.run_source(_code, base_dir=".")
+_buf.getvalue().strip()
+`);
+        $("chat-output").textContent = result || "Не знаю.";
+      } catch (e) {
+        $("chat-output").textContent = "Ошибка: " + e;
+      }
+    }
+
+    $("run").addEventListener("click", runCode);
+    $("ask").addEventListener("click", ask);
+    $("save").addEventListener("click", saveCode);
+    $("clear").addEventListener("click", () => setOutput(""));
+    $("example").addEventListener("click", () => {
+      editor.value = LIRA_ASSETS.examples;
+      saveCode();
+      setStatus("Загружен examples.lira.", "ok");
+    });
+    $("ai-demo").addEventListener("click", () => {
+      editor.value = LIRA_ASSETS.aiDemo;
+      saveCode();
+      setStatus("Загружен ai_demo.lira. Нажми «Запустить».", "ok");
+    });
+    $("download").addEventListener("click", () => {
+      const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "program.lira";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    $("open").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      editor.value = await file.text();
+      saveCode();
+      setStatus("Файл загружен: " + file.name, "ok");
+    });
+    $("question").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        ask();
+      }
+    });
+    editor.addEventListener("input", () => localStorage.setItem(LS_CODE, editor.value));
+    editor.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runCode();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
