@@ -134,6 +134,27 @@ e = ошибка("bad")
 """
         self.assertEqual(run_capture(src).strip().splitlines(), ["10", "0", "нет()"])
 
+    def test_option_equality_chaining_and_safe_idempotence(self):
+        src = """
+функция шаг(x)
+    есть(x + 1)
+функция запас()
+    есть(0)
+о = есть(5)
+печать(о |> при_есть(шаг) |> при_нет(запас))
+печать(нет() |> при_есть(шаг) |> при_нет(запас))
+печать(есть(1) == есть(1))
+печать(нет() == нет())
+печать(есть(1) == нет())
+печать(есть([1]) == есть([1]))
+печать(безопасно(есть(5)))
+печать(безопасно(нет()))
+"""
+        self.assertEqual(
+            run_capture(src).strip().splitlines(),
+            ["есть(6)", "есть(0)", "True", "True", "False", "True", "есть(5)", "нет()"],
+        )
+
     def test_indexing(self):
         src = 'печать([10, 20, 30][1], "Лира"[0])\n'
         self.assertEqual(run_capture(src).strip(), "20 Л")

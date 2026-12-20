@@ -478,6 +478,17 @@ class Option:
         self.has, self.value = has, value
     def __bool__(self):
         return self.has
+    def __eq__(self, other):
+        if not isinstance(other, Option):
+            return NotImplemented
+        if self.has != other.has:
+            return False
+        return not self.has or self.value == other.value
+    def __hash__(self):
+        try:
+            return hash((self.has, self.value))
+        except TypeError:
+            return hash((self.has, repr(self.value)))
     def __str__(self):
         return f"есть({self.value})" if self.has else "нет()"
     __repr__ = __str__
@@ -1253,6 +1264,8 @@ def _развернуть(o):
 
 
 def _безопасно(x):
+    if isinstance(x, Option):
+        return x
     return Option(False, None) if x is None else Option(True, x)
 
 
