@@ -32,6 +32,17 @@ class LiraTest(unittest.TestCase):
 """
         self.assertEqual(run_capture(src).strip(), "49")
 
+    def test_numeric_stdlib(self):
+        src = """
+печать(абс(-5), округлить(3.14159, 2), степень(2, 10), корень(81))
+печать(случайный_выбор([7]))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["5 3.14 1024 9.0", "7"])
+        with self.assertRaises(lira.LiraError) as cm:
+            run_capture("корень(-1)\n")
+        self.assertIn("отрицательного", cm.exception.message)
+        self.assertIn("знак", cm.exception.hint)
+
     def test_factorial(self):
         src = """
 функция факториал(n)
