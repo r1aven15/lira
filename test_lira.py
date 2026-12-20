@@ -257,6 +257,12 @@ h = http_попытка("https://example.com")
     def test_linter(self):
         warnings = lira.lint_source("x = 5\n")
         self.assertTrue(any("не используется" in msg for _, msg in warnings))
+
+        warnings = lira.lint_source('импорт "stdlib/матем.lira" как м\n')
+        self.assertTrue(any("модуль 'м'" in msg and "не используется" in msg for _, msg in warnings))
+
+        warnings = lira.lint_source('импорт "stdlib/матем.lira" как м\nпечать(м.удвоить(5))\n')
+        self.assertFalse(any("модуль 'м'" in msg for _, msg in warnings))
         warnings = lira.lint_source("печать(пусто)\n")
         self.assertTrue(any("пусто" in msg for _, msg in warnings))
 

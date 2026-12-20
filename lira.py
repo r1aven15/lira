@@ -1689,10 +1689,19 @@ def lint_source(src):
         counts[t.value] = counts.get(t.value, 0) + 1
 
     declared = {}
+    imports = {}
     i = 0
     while i < len(tokens):
         t = tokens[i]
-        if t.kind == "KW" and t.value == "функция":
+        if t.kind == "KW" and t.value == "импорт":
+            if i + 1 < len(tokens) and tokens[i + 1].kind == "STRING":
+                path = tokens[i + 1].value
+                alias = None
+                if (i + 3 < len(tokens) and tokens[i + 2].kind == "KW"
+                        and tokens[i + 2].value == "как" and tokens[i + 3].kind == "NAME"):
+                    alias = tokens[i + 3].value
+                imports[alias or module_default_name(path)] = t.line
+        elif t.kind == "KW" and t.value == "функция":
             if i + 1 < len(tokens) and tokens[i + 1].kind == "NAME":
                 declared[tokens[i + 1].value] = tokens[i + 1].line
             j = i + 2
@@ -1720,6 +1729,10 @@ def lint_source(src):
             warnings.append((line, f"'{name}' объявлено, но не используется"))
         if name in BUILTIN_NAMES:
             warnings.append((line, f"'{name}' перекрывает встроенную функцию"))
+
+    for name, line in imports.items():
+        if counts.get(name, 0) <= 1:
+            warnings.append((line, f"модуль '{name}' импортирован, но не используется"))
 
     for t in tokens:
         if t.kind == "KW" and t.value == "пусто":
