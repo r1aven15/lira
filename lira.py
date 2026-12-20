@@ -783,6 +783,7 @@ def _eval(node, env):
 
 # ---------- Модули ----------
 MODULE_CACHE = {}
+MODULE_LOADING = []
 
 
 def module_default_name(path):
@@ -803,6 +804,10 @@ def load_module(path, parent_env, line):
     if not os.path.exists(full):
         raise LiraError(line, f"модуль не найден: {path}", f"проверь путь относительно {base}")
     key = os.path.realpath(full)
+    if key in MODULE_LOADING:
+        chain = " -> ".join(module_default_name(p) for p in MODULE_LOADING + [key])
+        raise LiraError(line, f"циклический импорт: {chain}",
+                        "разорви цикл: вынеси общее в третий модуль")
     if key in MODULE_CACHE:
         return MODULE_CACHE[key]
     try:
@@ -810,17 +815,29 @@ def load_module(path, parent_env, line):
             src = f.read()
     except OSError as e:
         raise LiraError(line, f"не удалось прочитать модуль {path}: {e}", "проверь права на файл") from None
-    ast = parse_source(src)
-    menv = Env(lines=ast[2], base_dir=os.path.dirname(key))
-    make_builtins(menv)
-    module = Module(module_default_name(key), menv)
-    MODULE_CACHE[key] = module
+    MODULE_LOADING.append(key)
     try:
-        run(ast, menv)
+        try:
+            ast = parse_source(src)
+        except LiraError as e:
+            e.hint = (e.hint + "; " if e.hint else "") + f"ошибка в модуле {module_default_name(key)}"
+            raise
+        menv = Env(lines=ast[2], base_dir=os.path.dirname(key))
+        make_builtins(menv)
+        module = Module(module_default_name(key), menv)
+        MODULE_CACHE[key] = module
+        try:
+            run(ast, menv)
+        except LiraError as e:
+            if "ошибка в модуле" not in (e.hint or "") and not e.message.startswith("циклический импорт"):
+                e.hint = (e.hint + "; " if e.hint else "") + f"ошибка в модуле {module_default_name(key)}"
+            raise
+        return module
     except Exception:
         MODULE_CACHE.pop(key, None)
         raise
-    return module
+    finally:
+        MODULE_LOADING.remove(key)
 
 
 def run_source(src, base_dir=None, env=None):

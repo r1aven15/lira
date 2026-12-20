@@ -205,6 +205,26 @@ e = ошибка("bad")
             src = 'импорт "mod.lira" как м\nпечать(м.удвоить(5), м.константа)\n'
             self.assertEqual(run_capture(src, base_dir=d).strip(), "10 42")
 
+    def test_circular_import_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "a.lira").write_text('импорт "b.lira" как b\n', encoding="utf-8")
+            Path(d, "b.lira").write_text('импорт "a.lira" как a\n', encoding="utf-8")
+            with self.assertRaises(lira.LiraError) as cm:
+                run_capture('импорт "a.lira" как a\n', base_dir=d)
+        self.assertIn("циклический импорт: a -> b -> a", cm.exception.message)
+        self.assertIn("разорви цикл", cm.exception.hint)
+
+    def test_module_error_names_module_and_recovers(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "bad.lira").write_text("x = 1 / 0\n", encoding="utf-8")
+            with self.assertRaises(lira.LiraError) as cm:
+                run_capture('импорт "bad.lira" как м\n', base_dir=d)
+            self.assertIn("ошибка в модуле bad", cm.exception.hint)
+
+            Path(d, "bad.lira").write_text("x = 42\n", encoding="utf-8")
+            out = run_capture('импорт "bad.lira" как м\nпечать(м.x)\n', base_dir=d)
+        self.assertEqual(out.strip(), "42")
+
     def test_type_inference_and_strict(self):
         src = 'функция f(x: число) -> число\n    "строка"\n'
         ast = lira.parse_source(src)
