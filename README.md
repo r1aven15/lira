@@ -55,7 +55,10 @@ python3 build_web.py        # пересобрать браузерную вер
 
 ## Android
 
-Подробная инструкция — в [MOBILE.md](MOBILE.md). Кратко:
+Подробная инструкция — в [MOBILE.md](MOBILE.md).
+Скачать проект целиком: [ZIP-архив](https://github.com/r1aven15/lira/archive/refs/heads/main.zip).
+
+Кратко:
 
 - **Termux:** `pkg install python git`, клонировать репозиторий и запускать
   `python lira.py`.
