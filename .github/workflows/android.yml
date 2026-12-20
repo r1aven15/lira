@@ -51,7 +51,7 @@ jobs:
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee /tmp/certs.txt
-          grep -qi "0E:7A:B1:51:B7:35:5D:44:23:2B:80:13:2E:3F:B7:62:1A:C5:05:03:32:99:1D:87:BF:9C:2C:C4:F9:D2:9E:1E" /tmp/certs.txt
+          grep -qi "0e7ab151b7355d44232b80132e3fb7621ac5050332991d87bf9c2cc4f9d29e1e" /tmp/certs.txt
 
       - uses: actions/upload-artifact@v4
         with:
