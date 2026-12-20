@@ -320,6 +320,13 @@ h = http_попытка("https://example.com")
             self.assertIn(message, cm.exception.message, src)
             self.assertIn(hint, cm.exception.hint, src)
 
+    def test_format_error_shows_source_line(self):
+        error = lira.LiraError(2, "деление на ноль", "проверь делитель")
+        text = lira.format_error(error, "x = 1\n  y = 1 / 0\n")
+        self.assertIn("2 |   y = 1 / 0", text)
+        self.assertIn("|   ^", text)
+        self.assertIn("Подсказка", text)
+
     def test_formatter_idempotent_and_examples_still_run(self):
         src = (ROOT / "examples.lira").read_text(encoding="utf-8")
         once = lira.format_source(src)

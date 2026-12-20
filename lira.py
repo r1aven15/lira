@@ -30,6 +30,16 @@ class LiraError(Exception):
             text += f" Подсказка: {self.hint}."
         return text
 
+
+def format_error(error, src):
+    text = f"Ошибка: {error}"
+    lines = src.splitlines()
+    if error.line and 1 <= error.line <= len(lines):
+        line = lines[error.line - 1].rstrip()
+        indent = len(line) - len(line.lstrip())
+        text += f"\n  {error.line} | {line}\n  {' ' * len(str(error.line))} | {' ' * indent}^"
+    return text
+
 # ---------- Лексер ----------
 KEYWORDS = {
     "функция", "если", "иначе", "пока", "для", "в", "возврат",
@@ -1839,7 +1849,7 @@ def repl():
             msg = str(e)
             if "EOF" in msg or "ожидалось INDENT" in msg:
                 continue
-            print("Ошибка:", e)
+            print(format_error(e, buf))
             buf = ""
         except Exception as e:
             print("Ошибка:", e)
@@ -1887,7 +1897,7 @@ def main(argv=None):
         try:
             ast = parse_source(src)
         except LiraError as e:
-            print(f"Ошибка: {e}", file=sys.stderr)
+            print(format_error(e, src), file=sys.stderr)
             sys.exit(1)
         inf = TypeInferencer(ast).run()
         print(inf.report())
@@ -1901,7 +1911,7 @@ def main(argv=None):
     try:
         run_source(src, base_dir=os.path.dirname(os.path.abspath(args.file)))
     except LiraError as e:
-        print(f"Ошибка: {e}", file=sys.stderr)
+        print(format_error(e, src), file=sys.stderr)
         sys.exit(1)
     except Exception as e:
         print(f"Внутренняя ошибка: {e}", file=sys.stderr)
