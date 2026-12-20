@@ -45,12 +45,18 @@ jobs:
         run: gradle -p android assembleDebug
 
       - name: Подготовить имя APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/lira-razum-1.4.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/lira-razum-1.5.apk
+
+      - name: Проверить постоянную подпись
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee /tmp/certs.txt
+          grep -qi "0E:7A:B1:51:B7:35:5D:44:23:2B:80:13:2E:3F:B7:62:1A:C5:05:03:32:99:1D:87:BF:9C:2C:C4:F9:D2:9E:1E" /tmp/certs.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: lira-razum-apk
-          path: android/app/build/outputs/apk/debug/lira-razum-1.4.apk
+          path: android/app/build/outputs/apk/debug/lira-razum-1.5.apk
 
       - name: Удалить старое имя APK
         continue-on-error: true
@@ -66,7 +72,14 @@ jobs:
           body: |
             APK для Android. Приложение открывает Лира Студию:
             редактор, поиск источников, обучение ИИ и генератор кода.
-            Версия 1.4, пакет ru.lira.mind, постоянная подпись.
-          files: android/app/build/outputs/apk/debug/lira-razum-1.4.apk
+            Версия 1.5, пакет ru.lira.mind, постоянная подпись.
+            Обновление ставится поверх 1.4 без удаления.
+          files: android/app/build/outputs/apk/debug/lira-razum-1.5.apk
           fail_on_unmatched_files: true
           make_latest: true
+
+      - name: Удалить старый APK 1.4
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset android-v1 lira-razum-1.4.apk -y
