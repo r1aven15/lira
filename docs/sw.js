@@ -11,8 +11,11 @@ const CORE = [
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // Один медленный файл не должен вешать установку целиком.
-    await Promise.allSettled(CORE.map((url) => cache.add(url)));
+    // Установка не должна ждать зависший файл дольше 5 секунд.
+    await Promise.race([
+      Promise.allSettled(CORE.map((url) => cache.add(url))),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
     await self.skipWaiting();
   })());
 });

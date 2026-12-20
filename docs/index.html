@@ -295,7 +295,6 @@
     </section>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
   <script src="assets.js?v=3"></script>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -319,6 +318,25 @@
     let generatedCode = "";
     let installPrompt = null;
     let initWatchdog = null;
+    const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+
+    function loadScript(src, ms) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = true;
+        const timer = setTimeout(() => {
+          reject(new Error("Pyodide не скачался за " + Math.round(ms / 1000) +
+            " секунд. Проверь интернет и нажми «Перезагрузить»."));
+        }, ms);
+        script.onload = () => { clearTimeout(timer); resolve(); };
+        script.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error("Не удалось скачать Pyodide. Проверь интернет и нажми «Перезагрузить»."));
+        };
+        document.head.appendChild(script);
+      });
+    }
 
     function withTimeout(promise, ms, message) {
       return Promise.race([
@@ -382,10 +400,13 @@
         }
       }, 30000);
       try {
-        if (typeof loadPyodide !== "function") {
-          throw new Error("Pyodide не загрузился. Проверь интернет и обнови страницу.");
-        }
         setStatus("Загрузка Pyodide… Это может занять до минуты.");
+        if (typeof loadPyodide !== "function") {
+          await loadScript(PYODIDE_URL, 30000);
+        }
+        if (typeof loadPyodide !== "function") {
+          throw new Error("Pyodide не загрузился. Проверь интернет и нажми «Перезагрузить».");
+        }
         pyodide = await withTimeout(
           loadPyodide(),
           120000,
