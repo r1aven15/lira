@@ -26,6 +26,7 @@ python3 lira.py --format examples.lira
 python3 lira.py --format --write examples.lira
 python3 lira.py --lint examples.lira
 python3 -m unittest -v test_lira.py
+python3 build_web.py        # пересобрать браузерную версию
 ```
 
 ## Что умеет
@@ -87,6 +88,7 @@ python3 -m unittest -v test_lira.py
 | `test_lira.py` | 21 тест на unittest |
 | `lira.md` | манифест и полная документация |
 | `docs/` | браузерная версия для GitHub Pages |
+| `build_web.py` | сборка `docs/assets.js` из исходников |
 | `REPORT.md` | отчёт о проделанной работе |
 
 ## Ограничения
