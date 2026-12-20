@@ -138,9 +138,10 @@ python3 учитель.py
 
 - **Приложение:** открой https://r1aven15.github.io/lira/ в Chrome и нажми
   «Установить приложение». Лира появится на главном экране.
-- **APK:** скачай `app-debug.apk` из
+- **APK:** скачай `app-debug.apk` (1.4) из
   [релиза Android](https://github.com/r1aven15/lira/releases/tag/android-v1).
-  APK — это WebView-обёртка вокруг той же Студии; нужен интернет.
+  APK — это WebView-обёртка вокруг той же Студии; нужен интернет. Пакет
+  `ru.lira.mind` ставится рядом со старой «Лира Студия».
 - **Termux:** `pkg install python git`, клонировать репозиторий и запускать
   `python lira.py`.
 - **Pydroid 3:** открыть `lira.py` или `.lira`-файл и нажать Run.
