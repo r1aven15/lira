@@ -1328,11 +1328,11 @@ BUILTIN_RETURN = {
     "свернуть": "любой", "разбить": "список[строка]", "соединить": "строка",
     "обрезать": "строка", "верх": "строка", "низ": "строка", "содержит": "логическое",
     "заменить": "строка", "найти": "число", "первый": "любой", "последний": "любой",
-    "json_строка": "строка", "json_разбор": "любой", "json_попытка": "Результат",
+    "json_строка": "строка", "json_разбор": "любой", "json_попытка": "Результат[любой]",
     "поле": "любой", "json_путь": "любой", "файл_есть": "логическое",
     "файл_читать": "строка", "файл_писать": "пусто", "сохранить": "пусто",
     "загрузить": "любой", "байты": "число",
-    "http_получить": "строка", "http_попытка": "Результат",
+    "http_получить": "строка", "http_попытка": "Результат[строка]",
     "html_текст": "строка", "html_ссылки": "список[список[строка]]",
     "url_кодировать": "строка", "url_путь": "строка", "url_параметр": "строка",
     "слова": "список[строка]",
@@ -1367,10 +1367,17 @@ def t_join(a, b):
     return "любой"
 
 
+def t_inner(t, wrapper):
+    prefix = wrapper + "["
+    return t[len(prefix):-1] if t.startswith(prefix) and t.endswith("]") else None
+
+
 def t_compatible(ann, inferred):
     if ann is None or inferred is None:
         return True
-    if ann in ("любой", "модуль") or inferred in ("любой", "модуль"):
+    if ann in ("любой", "модуль", "Результат", "МожетБыть"):
+        return True
+    if inferred in ("любой", "модуль", "Результат", "МожетБыть"):
         return True
     if ann == inferred:
         return True
@@ -1562,6 +1569,12 @@ class TypeInferencer:
                 return f"МожетБыть[{arg_types[0]}]"
             if name == "нет":
                 return "МожетБыть[любой]"
+            if name in ("значение", "развернуть") and arg_types:
+                wrapper = "Результат" if name == "значение" else "МожетБыть"
+                return t_inner(arg_types[0], wrapper) or "любой"
+            if name == "значение_или" and len(arg_types) >= 2:
+                inner = t_inner(arg_types[0], "МожетБыть")
+                return t_join(inner, arg_types[1]) if inner else "любой"
             if name in self.funcs:
                 sig = self.funcs[name]
                 for i, (ann, got) in enumerate(zip(sig["ptypes"], arg_types)):

@@ -193,6 +193,25 @@ e = ошибка("bad")
         self.assertIn("r: Результат[число]", inf.report())
         self.assertIn("o: МожетБыть[строка]", inf.report())
 
+    def test_inference_unwrap_and_result_builtins(self):
+        src = """
+r = успех(5)
+x = значение(r)
+o = есть("x")
+y = развернуть(o)
+z = значение_или(o, "d")
+j = json_попытка("{}")
+h = http_попытка("https://example.com")
+"""
+        inf = lira.TypeInferencer(lira.parse_source(src)).run()
+        report = inf.report()
+        self.assertIn("x: число", report)
+        self.assertIn("y: строка", report)
+        self.assertIn("z: строка", report)
+        self.assertIn("j: Результат[любой]", report)
+        self.assertIn("h: Результат[строка]", report)
+        self.assertEqual(inf.diagnostics, [])
+
     def test_formatter(self):
         src = "x\t=\t1\nпечать(  x|>строка )\n"
         out = lira.format_source(src)
