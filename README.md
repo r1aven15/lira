@@ -13,7 +13,7 @@
 
 - Живой чат: https://r1aven15.github.io/lira/?v=8
 - Репозиторий: https://github.com/r1aven15/lira
-- APK: https://github.com/r1aven15/lira/releases/download/android-v1/lira-razum-1.4.apk
+- APK: https://github.com/r1aven15/lira/releases/download/android-v1/lira-razum-1.5.apk
 
 ## Быстрый старт
 
