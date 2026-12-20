@@ -273,6 +273,30 @@ h = http_попытка("https://example.com")
         self.assertIn("Строка 2", text)
         self.assertIn("деление на ноль", text)
 
+    def test_errors_have_line_and_hint(self):
+        cases = [
+            ("x = 1 / 0\n", 1, "деление на ноль", "делитель"),
+            ("печать(нет_такой)\n", 1, "не определена", "имя переменной"),
+            ("x = [1]\nпечать(x[5])\n", 2, "вне границ", "диапазон"),
+            ("функция f(x)\n    x\nf()\n", 3, "ожидает 1", "число аргументов"),
+            ('r = ошибка("bad")\nзначение(r)\n', 2, "содержит ошибку", "при_ошибке"),
+            ("о = нет()\nразвернуть(о)\n", 2, "ожидалось значение", "это_есть"),
+        ]
+        for src, line, message, hint in cases:
+            with self.assertRaises(lira.LiraError) as cm:
+                run_capture(src)
+            self.assertEqual(cm.exception.line, line, src)
+            self.assertIn(message, cm.exception.message, src)
+            self.assertIn(hint, cm.exception.hint, src)
+
+    def test_formatter_idempotent_and_examples_still_run(self):
+        src = (ROOT / "examples.lira").read_text(encoding="utf-8")
+        once = lira.format_source(src)
+        self.assertEqual(once, lira.format_source(once))
+        out = run_capture(once, base_dir=str(ROOT))
+        self.assertIn("Параллельно: [4, 9]", out)
+        self.assertIn("Цепочка опций: есть(6)", out)
+
     def test_ai_stemming_and_overlap(self):
         src = """
 печать(совпадение("Как работает пайплайн?", "Пайплайны передают значение."))

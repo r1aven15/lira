@@ -3,6 +3,7 @@
 # Форматтер расставит пробелы: 1+2*3 -> 1 + 2 * 3
 печать("Арифметика:", 1+2*3)
 # Линтер: python3 lira.py --lint examples.lira
+# Тесты: python3 -m unittest discover -q
 
 # Функция без return
 функция квадрат(x)
