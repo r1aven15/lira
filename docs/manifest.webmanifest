@@ -1,9 +1,9 @@
 {
-  "name": "Лира Студия",
+  "name": "Лира Разум",
   "short_name": "Лира",
-  "description": "Язык Лира: редактор, обучение ИИ и генератор кода.",
+  "description": "Лира Разум: один чат для кода, знаний и фактов.",
   "lang": "ru",
-  "start_url": "./?v=5",
+  "start_url": "./?v=8",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

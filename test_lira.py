@@ -190,6 +190,15 @@ class LiraTest(unittest.TestCase):
 '''
             self.assertEqual(run_capture(src).strip(), "б 2")
 
+    def test_json_path(self):
+        src = """
+данные = json_разбор("{\\"query\\": {\\"pages\\": [{\\"extract\\": \\"Лира\\"}]}}")
+печать(json_путь(данные, "query.pages.0.extract"))
+печать(тип(json_путь(данные, "query.pages.5.extract")))
+печать(тип(json_путь(данные, "нет.такого")))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["Лира", "пусто", "пусто"])
+
     def test_examples_run(self):
         src = (ROOT / "examples.lira").read_text(encoding="utf-8")
         out = run_capture(src, base_dir=str(ROOT))

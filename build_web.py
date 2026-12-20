@@ -12,6 +12,8 @@ ASSETS = {
     "aiModule": ROOT / "stdlib" / "ai.lira",
     "searchModule": ROOT / "stdlib" / "search.lira",
     "mathModule": ROOT / "stdlib" / "матем.lira",
+    "knowledgeModule": ROOT / "stdlib" / "знания.lira",
+    "chatModule": ROOT / "stdlib" / "чат.lira",
     "assistant": ROOT / "lira_assistant.py",
 }
 
