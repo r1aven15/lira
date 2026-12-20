@@ -67,6 +67,32 @@ class LiraTest(unittest.TestCase):
 """
         self.assertEqual(run_capture(src).strip(), "11")
 
+    def test_pipeline_precedence_and_associativity(self):
+        src = """
+функция удвоить(x)
+    x * 2
+функция минус(x, y)
+    x - y
+печать(2 + 3 |> удвоить)
+печать(10 |> минус(3) |> минус(1))
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["10", "6"])
+
+    def test_pipeline_into_module_function(self):
+        src = """
+импорт "stdlib/матем.lira" как матем
+печать(5 |> матем.удвоить)
+печать(5 |> матем.удвоить |> матем.удвоить)
+"""
+        self.assertEqual(run_capture(src).strip().splitlines(), ["10", "20"])
+
+    def test_pipeline_bad_right_side_has_line_and_hint(self):
+        with self.assertRaises(lira.LiraError) as cm:
+            run_capture("x = 5\nпечать(x |> 3)\n")
+        self.assertEqual(cm.exception.line, 2)
+        self.assertIn("после '|>'", str(cm.exception))
+        self.assertIn("модуль.функция", str(cm.exception))
+
     def test_result(self):
         src = """
 функция удвоить(x)

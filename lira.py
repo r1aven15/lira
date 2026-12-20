@@ -334,9 +334,9 @@ class Parser:
         while self.cur().kind == "OP" and self.cur().value == "|>":
             op = self.eat()
             right = self.parse_postfix()
-            if right[0] not in ("var", "call"):
+            if right[0] not in ("var", "call", "attr"):
                 raise LiraError(op.line, "после '|>' ожидается функция или её вызов",
-                                "x |> имя_функции или x |> имя_функции(аргументы)")
+                                "x |> имя_функции, x |> модуль.функция или x |> имя_функции(аргументы)")
             left = self.mark(("pipe", left, right, op.line), op.line)
         return left
 
