@@ -762,11 +762,22 @@ def _eval(node, env):
         if sys.platform == "emscripten":
             return [eval(t, env) for t in tasks]
         try:
-            with ThreadPoolExecutor(max_workers=min(8, len(tasks))) as pool:
-                futures = [pool.submit(eval, t, env) for t in tasks]
-                return [f.result() for f in futures]
+            pool = ThreadPoolExecutor(max_workers=min(8, len(tasks)))
         except RuntimeError:
             return [eval(t, env) for t in tasks]
+        try:
+            futures = [pool.submit(eval, t, env) for t in tasks]
+            results = []
+            for i, future in enumerate(futures, 1):
+                try:
+                    results.append(future.result())
+                except LiraError as e:
+                    if "элемент" not in (e.hint or ""):
+                        e.hint = (e.hint + "; " if e.hint else "") + f"элемент {i} блока параллельно"
+                    raise
+            return results
+        finally:
+            pool.shutdown(wait=True)
     raise LiraError(env.line_of(node), f"неизвестное выражение {k}", "сообщи об ошибке в интерпретаторе")
 
 

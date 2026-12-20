@@ -171,6 +171,31 @@ e = ошибка("bad")
 """
         self.assertEqual(run_capture(src).strip(), "[4, 9]")
 
+    def test_parallel_error_names_item(self):
+        src = """
+функция плохо()
+    1 / 0
+резы = параллельно
+    плохо()
+    плохо()
+"""
+        with self.assertRaises(lira.LiraError) as cm:
+            run_capture(src)
+        self.assertEqual(cm.exception.line, 3)
+        self.assertIn("элемент 1 блока параллельно", cm.exception.hint)
+
+    def test_parallel_keeps_source_order(self):
+        src = """
+функция задержка(x)
+    пауза(0.01 * x)
+    x
+резы = параллельно
+    задержка(2)
+    задержка(1)
+печать(резы)
+"""
+        self.assertEqual(run_capture(src).strip(), "[2, 1]")
+
     def test_import_module(self):
         with tempfile.TemporaryDirectory() as d:
             Path(d, "mod.lira").write_text(
