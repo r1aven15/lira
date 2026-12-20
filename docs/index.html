@@ -136,9 +136,18 @@
       padding: 12px;
       color: #c7d2fe;
     }
-    .chat { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
-    .chat-row { display: flex; gap: 8px; }
+    .chat, .teach { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .chat-row, .teach-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .chat-row input { flex: 1; }
+    .teach-row input { flex: 1 1 160px; }
+    #teach-output {
+      min-height: 24px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      color: #fde68a;
+    }
     #chat-output {
       margin-top: 10px;
       min-height: 58px;
@@ -198,6 +207,19 @@
       <div class="panel-title">Вывод</div>
       <pre id="output">Здесь появится результат.</pre>
 
+      <div class="teach">
+        <div class="panel-title">Научить</div>
+        <div class="teach-row">
+          <input id="teach-q" type="text" placeholder="Вопрос" autocomplete="off">
+          <input id="teach-a" type="text" placeholder="Ответ" autocomplete="off">
+        </div>
+        <div class="teach-row">
+          <button id="teach" disabled>Запомнить</button>
+          <button id="forget">Очистить память</button>
+        </div>
+        <pre id="teach-output">Впиши вопрос и ответ, нажми «Запомнить». Потом спроси в чате ниже.</pre>
+      </div>
+
       <div class="chat">
         <div class="panel-title">Чат с памятью</div>
         <div class="chat-row">
@@ -222,6 +244,7 @@
     const statusEl = $("status");
     const runBtn = $("run");
     const askBtn = $("ask");
+    const teachBtn = $("teach");
     const LS_CODE = "lira_code_v2";
     const LS_MEM = "lira_memory_v2";
 
@@ -285,6 +308,7 @@ except Exception:
         ready = true;
         runBtn.disabled = false;
         askBtn.disabled = false;
+        teachBtn.disabled = false;
         setStatus("Готово. Python работает локально в браузере.", "ok");
       } catch (e) {
         console.error(e);
@@ -351,8 +375,60 @@ _buf.getvalue().strip()
       }
     }
 
+    async function teach() {
+      if (!ready) return;
+      const q = $("teach-q").value.trim();
+      const a = $("teach-a").value.trim();
+      if (!q || !a) {
+        $("teach-output").textContent = "Заполни вопрос и ответ.";
+        return;
+      }
+      $("teach-output").textContent = "Запоминаю…";
+      pyodide.globals.set("TEACH_Q", q);
+      pyodide.globals.set("TEACH_A", a);
+      try {
+        const result = await pyodide.runPythonAsync(`
+import io, contextlib, json, lira
+lira.MODULE_CACHE.clear()
+_code = 'импорт "stdlib/ai.lira" как ии\\n' \\
+        'изменяемое база = ии.новый()\\n' \\
+        'если файл_есть("ai_memory.json")\\n' \\
+        '    база = ии.загрузить_базу("ai_memory.json")\\n' \\
+        'база = ии.запомнить(база, ' + json.dumps(TEACH_Q) + ', ' + json.dumps(TEACH_A) + ')\\n' \\
+        'ии.сохранить_базу("ai_memory.json", база)\\n' \\
+        'печать("Запомнил. Фактов: " + строка(ии.размер(база)))\\n'
+_buf = io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    lira.run_source(_code, base_dir=".")
+_buf.getvalue().strip()
+`);
+        $("teach-output").textContent = result || "Запомнил.";
+        $("teach-q").value = "";
+        $("teach-a").value = "";
+        $("chat-output").textContent = "Теперь спроси: " + q;
+        syncMemory();
+      } catch (e) {
+        $("teach-output").textContent = "Ошибка: " + e;
+      }
+    }
+
+    async function forget() {
+      if (!ready) return;
+      if (!confirm("Удалить всю память ИИ?")) return;
+      localStorage.removeItem(LS_MEM);
+      try {
+        pyodide.FS.unlink("ai_memory.json");
+      } catch (e) {
+        // файла уже нет
+      }
+      $("teach-output").textContent = "Память очищена. Можно учить заново.";
+      $("chat-output").textContent = "Память пуста. Научи меня.";
+    }
+
     $("run").addEventListener("click", runCode);
     $("ask").addEventListener("click", ask);
+    $("teach").addEventListener("click", teach);
+    $("forget").addEventListener("click", forget);
     $("save").addEventListener("click", saveCode);
     $("clear").addEventListener("click", () => setOutput(""));
     $("example").addEventListener("click", () => {
@@ -384,6 +460,18 @@ _buf.getvalue().strip()
       if (e.key === "Enter") {
         e.preventDefault();
         ask();
+      }
+    });
+    $("teach-q").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        $("teach-a").focus();
+      }
+    });
+    $("teach-a").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        teach();
       }
     });
     editor.addEventListener("input", () => localStorage.setItem(LS_CODE, editor.value));
